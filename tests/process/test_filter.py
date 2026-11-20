@@ -338,6 +338,27 @@ def test_select_by_region(locdata_2d):
     plt.close("all")
 
 
+def test_select_by_region_with_dimension_mismatch(locdata_3d):
+    region = Rectangle((1, 1), 3.5, 4.5, 0)
+    with pytest.raises(ValueError, match="dimension"):
+        select_by_region(locdata_3d, region)
+
+    new_locdata = select_by_region(
+        locdata_3d, region, loc_properties=["position_x", "position_y"]
+    )
+    assert len(new_locdata) == 2
+    assert new_locdata.region is None
+
+
+@pytest.mark.parametrize(
+    "loc_properties", [["position_x", "frame"], ["position_y", "position_x"]]
+)
+def test_select_by_region_with_other_loc_properties(locdata_2d, loc_properties):
+    region = Rectangle((1, 1), 3.5, 4.5, 0)
+    new_locdata = select_by_region(locdata_2d, region, loc_properties=loc_properties)
+    assert new_locdata.region is None
+
+
 def test_exclude_sparse_points(locdata_simple):
     new_locdata = exclude_sparse_points(locdata=locdata_simple, radius=3, min_samples=2)
     assert len(new_locdata) == 4

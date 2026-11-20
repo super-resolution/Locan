@@ -23,6 +23,9 @@ New Features
   localizations are within the region
 - ``thin_by_distance`` thins localizations such that all remaining localizations
   are farther apart than a minimum distance
+- ``distance_to_point``, ``distance_to_region``, ``distance_to_region_boundary``
+  and ``max_distance`` take ``loc_properties`` to select the localization
+  properties that are used as coordinates
 
 API Changes
 -----------
@@ -61,6 +64,16 @@ API Changes
 - deprecated functions, methods and properties are marked with the ``deprecated``
   decorator (PEP 702), so type checkers and IDEs flag their use; their warnings name
   the deprecated object and its replacement
+- ``distance_to_region`` and ``distance_to_region_boundary`` raise ``ValueError`` if
+  the number of coordinates (or ``loc_properties``) is not the region dimension;
+  for 3D localizations and a 2D region the z coordinate was silently ignored
+- ``max_distance`` is computed from the localization data and no longer computes
+  ``LocData.convex_hull`` (nor adds its properties) on the way; it raises
+  ``ValueError`` for values that are not finite
+- ``select_by_region`` raises ``ValueError`` if ``loc_properties`` is None and the
+  region dimension is not the dimension of the localizations (previously a
+  ``TypeError`` from setting the region); select 3D localizations by a 2D region
+  with ``loc_properties``
 
 Bug Fixes
 ---------
@@ -98,6 +111,11 @@ Bug Fixes
 - fix: ``regions_union``, ``expand_region`` and ``surrounding_region`` no longer emit
   a ``DeprecationWarning`` for locan's own call of ``Region2D.from_shapely``;
   ``MultiPolygon.points`` warns once instead of once more for every polygon
+- fix: ``max_distance`` returned ``nan`` for collinear or coplanar localizations
+- fix: ``select_by_region`` raised ``TypeError`` for 3D localizations and a 2D
+  region also with ``loc_properties``, and stored the region as region of the
+  coordinates for ``loc_properties`` other than the coordinates; the region of the
+  new ``LocData`` is None in both cases
 
 Other Changes and Additions
 ---------------------------

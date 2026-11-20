@@ -199,8 +199,8 @@ def select_by_region(
     """
     Select localizations from `locdata` that are within `region` and return
     a new LocData object.
-    Selection is with respect to loc_properties or to localization coordinates
-    that correspond to region dimension.
+    Selection is with respect to `loc_properties` or to the localization
+    coordinates.
 
     Parameters
     ----------
@@ -210,6 +210,7 @@ def select_by_region(
         Tested region
     loc_properties
         Localization properties to be tested.
+        If None, `locdata.coordinates` will be used.
     reduce
         Return the reduced LocData object or keep references alive.
 
@@ -218,6 +219,14 @@ def select_by_region(
     LocData
         A new instance of LocData with all localizations within region of
         interest.
+        Its region is `region` if the selection is with respect to all
+        localization coordinates, and None otherwise.
+
+    Raises
+    ------
+    ValueError
+        If `loc_properties` is None and the dimension of `region` is not
+        the dimension of `locdata`.
 
     Note
     ----
@@ -227,20 +236,29 @@ def select_by_region(
     """
     local_parameter = locals()
 
-    if loc_properties is None:
-        loc_properties_ = locdata.coordinate_keys[0 : region.dimension]
-    else:
-        loc_properties_ = loc_properties
-
-    points = locdata.data[list(loc_properties_)].values
-
     if isinstance(region, Region2D | RoiRegion):
+        if loc_properties is None:
+            if region.dimension != locdata.dimension:
+                raise ValueError(
+                    f"The dimension of `region` ({region.dimension}) does not "
+                    f"match the dimension of `locdata` ({locdata.dimension}). "
+                    f"Use `loc_properties` to choose the localization "
+                    f"properties to be tested."
+                )
+            loc_properties_ = locdata.coordinate_keys
+        else:
+            loc_properties_ = list(loc_properties)
+
+        points = locdata.data[loc_properties_].values
         indices_inside = region.contains(points)
         locdata_indices_to_keep = locdata.data.index[indices_inside]
         new_locdata = LocData.from_selection(
             locdata=locdata, indices=locdata_indices_to_keep
         )
-        new_locdata.set_region(region, check=False)
+        if loc_properties_ == new_locdata.coordinate_keys:
+            new_locdata.set_region(region, check=False)
+        else:
+            new_locdata.set_region(None)
     else:
         raise NotImplementedError("Only Region2D has been implemented.")
 

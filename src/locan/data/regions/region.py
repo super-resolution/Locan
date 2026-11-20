@@ -2173,6 +2173,8 @@ class Polygon(Region2D):
 
     @property
     def max_distance(self) -> float:
+        # todo: pdist needs n * (n - 1) / 2 doubles (also in MultiPolygon);
+        #  see locan.process.properties.misc._max_distance
         distances = pdist(self.vertices)
         return_value: float = np.nanmax(distances)
         return return_value

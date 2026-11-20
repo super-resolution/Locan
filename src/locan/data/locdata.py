@@ -636,6 +636,8 @@ class LocData:
             raise TypeError
 
         # property for region measures
+        # todo: remove the properties if region is None; they keep the values
+        #  of the previous region (e.g. the one inherited in from_selection).
         if self._region is not None:
             if self._region.region_measure:
                 self.properties["region_measure"] = self._region.region_measure

@@ -343,6 +343,8 @@ def _bump_property_key(
     return new_property_label
 
 
+# todo: merge with locan.data.validation._check_loc_properties, which differs
+#  in rejecting iterables other than list or tuple
 def _check_loc_properties(
     locdata: LocData, loc_properties: str | Iterable[str] | None
 ) -> list[str]:

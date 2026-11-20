@@ -374,7 +374,7 @@ Work as a pair programmer, not a silent code generator:
 - Never commit unless asked.
 - Commit messages follow Conventional Commits with an imperative subject. The history uses
   `type: description` without a scope (`fix: ...`, `feat: ...`, `refactor: ...`); the body
-  explains why.
+  explains why. Keep the description and the body at one sentence each.
 
 ### Creating Pull Requests
 

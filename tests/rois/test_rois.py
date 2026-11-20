@@ -79,6 +79,17 @@ def test_Roi_2d(locdata_2d):
     assert roi.reference.file.path == "test_path"
 
 
+def test_Roi_2d_with_tuple_of_coordinates(locdata_2d):
+    roi = Roi(
+        reference=locdata_2d,
+        region=Rectangle((0, 0), 2, 2, 0),
+        loc_properties=("position_x", "position_y"),
+    )
+    new_dat = roi.locdata()
+    assert len(new_dat) == 1
+    assert new_dat.region is roi.region
+
+
 def test_Roi_3d(locdata_3d):
     roi = Roi(reference=locdata_3d, region=Rectangle((0, 0), 2, 2, 0))
     new_dat = roi.locdata()

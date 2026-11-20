@@ -120,6 +120,8 @@ Bug Fixes
   ``region_measure``, ``localization_density`` and ``subregion_measure`` of the
   previous region if the new region was None, e.g. in the results of ``Roi.locdata``
   and ``select_by_region`` for a ``LocData`` with a region
+- fix: ``Roi.locdata`` did not hand the region to the new ``LocData`` if
+  ``loc_properties`` were the coordinates given as a tuple
 
 Other Changes and Additions
 ---------------------------

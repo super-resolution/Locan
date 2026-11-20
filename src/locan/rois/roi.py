@@ -415,9 +415,7 @@ class Roi:
             new_locdata = LocData.from_selection(
                 locdata=locdata, indices=locdata_indices_to_keep
             )
-            # todo: fix for loc_properties given as tuple; a tuple is never
-            #  equal to the list of coordinate_keys and the region is not set.
-            if pfr == new_locdata.coordinate_keys:
+            if list(pfr) == new_locdata.coordinate_keys:
                 new_locdata.set_region(self._region, check=False)
             else:
                 new_locdata.region = None
@@ -701,6 +699,8 @@ class RoiLegacy_0:
             new_locdata = LocData.from_selection(
                 locdata=locdata, indices=locdata_indices_to_keep
             )
+            # todo: a tuple of properties_for_roi is never equal to the list of
+            #  coordinate_keys (fixed in Roi.locdata).
             if pfr == new_locdata.coordinate_keys:
                 new_locdata.region = self._region  # type: ignore
             else:

@@ -74,6 +74,10 @@ API Changes
   region dimension is not the dimension of the localizations (previously a
   ``TypeError`` from setting the region); select 3D localizations by a 2D region
   with ``loc_properties``
+- ``Roi.locdata``: taking the first coordinates if ``loc_properties`` is not set and
+  the region dimension is not the dimension of the localizations (e.g. a 2D region
+  for 3D localizations) is deprecated (``FutureWarning``) and will raise a
+  ``ValueError`` in a future version
 
 Bug Fixes
 ---------

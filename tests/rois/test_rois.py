@@ -92,7 +92,8 @@ def test_Roi_2d_with_tuple_of_coordinates(locdata_2d):
 
 def test_Roi_3d(locdata_3d):
     roi = Roi(reference=locdata_3d, region=Rectangle((0, 0), 2, 2, 0))
-    new_dat = roi.locdata()
+    with pytest.warns(FutureWarning, match="set `loc_properties`"):
+        new_dat = roi.locdata()
     assert len(new_dat) == 1
     assert new_dat.region is None
     assert isinstance(roi.region, Rectangle)
@@ -196,7 +197,8 @@ def test_Roi_io(locdata_2d):
 
 def test_roi_locdata_from_file(locdata_blobs_3d):
     roi = Roi(reference=locdata_blobs_3d, region=Rectangle((100, 500), 200, 200, 10))
-    dat = roi.locdata()
+    with pytest.warns(FutureWarning, match="set `loc_properties`"):
+        dat = roi.locdata()
     assert len(dat) == 10
 
     roi = Roi(

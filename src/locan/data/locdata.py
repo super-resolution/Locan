@@ -582,6 +582,8 @@ class LocData:
         Set the region that supports all localizations and update the
         properties `region_measure`, `localization_density` and
         `subregion_measure`.
+        Properties that the region does not provide are removed, which is
+        all of them if `region` is None.
 
         Assigning to :attr:`region` is the same as calling this method with
         `check=True`.
@@ -636,8 +638,10 @@ class LocData:
             raise TypeError
 
         # property for region measures
-        # todo: remove the properties if region is None; they keep the values
-        #  of the previous region (e.g. the one inherited in from_selection).
+        # A previous region, e.g. the one inherited in from_selection, must not
+        # leave its measures behind.
+        for key in ("region_measure", "localization_density", "subregion_measure"):
+            self.properties.pop(key, None)
         if self._region is not None:
             if self._region.region_measure:
                 self.properties["region_measure"] = self._region.region_measure
@@ -1388,6 +1392,8 @@ class LocData:
         if reset_index is True:
             self.dataframe.reset_index(drop=True, inplace=True)
 
+        # todo: the region is kept but its properties (region_measure,
+        #  localization_density, subregion_measure) are not set again.
         self.properties = {}
         self._selection_cache = None
         self._bounding_box = None

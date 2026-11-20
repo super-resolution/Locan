@@ -116,6 +116,10 @@ Bug Fixes
   region also with ``loc_properties``, and stored the region as region of the
   coordinates for ``loc_properties`` other than the coordinates; the region of the
   new ``LocData`` is None in both cases
+- fix: ``LocData.set_region`` and assigning to ``LocData.region`` kept the properties
+  ``region_measure``, ``localization_density`` and ``subregion_measure`` of the
+  previous region if the new region was None, e.g. in the results of ``Roi.locdata``
+  and ``select_by_region`` for a ``LocData`` with a region
 
 Other Changes and Additions
 ---------------------------

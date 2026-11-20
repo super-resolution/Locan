@@ -705,6 +705,15 @@ def test_locdata_set_region(df_simple, caplog, kwargs, n_warnings):
     assert messages.count("Not all coordinates are within region.") == n_warnings
 
 
+def test_locdata_set_region_to_none(df_simple):
+    dat = LocData.from_dataframe(dataframe=df_simple)
+    dat.set_region(Rectangle((0, 0), 2, 1, 10))
+    dat.set_region(None)
+    assert dat.region is None
+    for key in ["region_measure", "subregion_measure", "localization_density"]:
+        assert key not in dat.properties
+
+
 def test_locdata_set_region_with_wrong_dimension(df_simple):
     dat = LocData.from_dataframe(dataframe=df_simple)
     with pytest.raises(TypeError, match="dimension"):

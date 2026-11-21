@@ -158,6 +158,38 @@ def test_scatter_2d_mpl_single(locdata_single_localization, caplog):
     plt.close("all")
 
 
+def test_scatter_2d_mpl_loc_properties(locdata_2d):
+    loc_properties = ["frame", "intensity"]
+    expected = locdata_2d.data[loc_properties].to_numpy()
+    _fig, ax = plt.subplots()
+    scatter_2d_mpl(locdata_2d, ax=ax, loc_properties=loc_properties)
+    assert np.array_equal(ax.collections[0].get_offsets(), expected)
+    assert np.array_equal([text.get_position() for text in ax.texts], expected)
+    assert [ax.get_xlabel(), ax.get_ylabel()] == loc_properties
+    # plt.show()
+
+    plt.close("all")
+
+
+@pytest.mark.parametrize(
+    "fixture_name, loc_properties",
+    [
+        ("locdata_2d", ["position_x"]),
+        ("locdata_2d", ["position_x", "position_y", "frame"]),
+        ("locdata_3d", None),
+    ],
+)
+def test_scatter_2d_mpl_wrong_number_of_loc_properties(
+    request, fixture_name, loc_properties
+):
+    locdata = request.getfixturevalue(fixture_name)
+    _fig, ax = plt.subplots()
+    with pytest.raises(ValueError, match="requires 2 `loc_properties`"):
+        scatter_2d_mpl(locdata, ax=ax, loc_properties=loc_properties)
+
+    plt.close("all")
+
+
 @pytest.mark.visual  # Visual check repeating previously checked functionality
 def test_scatter_2d_mpl_2(locdata_blobs_2d):
     _, collection = cluster_dbscan(locdata_blobs_2d, eps=20, min_samples=3)

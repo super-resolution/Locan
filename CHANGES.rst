@@ -26,9 +26,14 @@ New Features
 - ``distance_to_point``, ``distance_to_region``, ``distance_to_region_boundary``
   and ``max_distance`` take ``loc_properties`` to select the localization
   properties that are used as coordinates
+- ``scatter_2d_mpl`` and ``scatter_3d_mpl`` take ``loc_properties`` to select the
+  localization properties that are plotted; the axes are labelled with them
 
 API Changes
 -----------
+- ``scatter_2d_mpl`` and ``scatter_3d_mpl`` raise ``ValueError`` if the number of
+  plotted properties is not 2 and 3, respectively (e.g. 3D localizations in
+  ``scatter_2d_mpl`` without ``loc_properties``)
 - ``Bins`` moved to the new module ``locan.process.bins``; ``locan.process.aggregate``
   keeps ``histogram``. The public name ``locan.Bins`` is unchanged.
 - ``Bins`` is immutable and stores only bin edges; ``n_bins``, ``bin_size``,

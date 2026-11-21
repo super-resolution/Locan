@@ -78,6 +78,7 @@ API Changes
   the region dimension is not the dimension of the localizations (e.g. a 2D region
   for 3D localizations) is deprecated (``FutureWarning``) and will raise a
   ``ValueError`` in a future version
+- change default for bin_size to None in all render functions
 
 Bug Fixes
 ---------

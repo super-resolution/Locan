@@ -60,7 +60,7 @@ def render_2d_mpl(
     other_property: str | None = None,
     bins: Bins | bh.axis.Axis | bh.axis.AxesTuple | None = None,
     n_bins: int | Sequence[int] | None = None,
-    bin_size: float | Sequence[float] | Sequence[Sequence[float]] | None = 10,
+    bin_size: float | Sequence[float] | Sequence[Sequence[float]] | None = None,
     bin_edges: Sequence[float] | Sequence[Sequence[float]] | None = None,
     bin_range: (
         tuple[float, float]
@@ -465,7 +465,7 @@ def render_2d_rgb_mpl(
     other_property: str | None = None,
     bins: Bins | bh.axis.Axis | bh.axis.AxesTuple | None = None,
     n_bins: int | Sequence[int] | None = None,
-    bin_size: float | Sequence[float] | Sequence[Sequence[float]] | None = 10,
+    bin_size: float | Sequence[float] | Sequence[Sequence[float]] | None = None,
     bin_edges: Sequence[float] | Sequence[Sequence[float]] | None = None,
     bin_range: (
         tuple[float, float]

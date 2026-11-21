@@ -37,7 +37,7 @@ def test_render_2d_mpl_single(locdata_single_localization, caplog):
 
 
 def test_render_2d_mpl(locdata_blobs_2d):
-    render_2d_mpl(locdata_blobs_2d)
+    render_2d_mpl(locdata_blobs_2d, bin_size=10)
     render_2d_mpl(
         locdata_blobs_2d, bin_size=100, bin_range=[[500, 1000], [500, 1000]], cbar=False
     )
@@ -50,11 +50,11 @@ def test_render_2d_mpl(locdata_blobs_2d):
     render_2d_mpl(locdata_blobs_2d, bin_size=100, bin_range="zero")
 
     _fig, ax = plt.subplots(nrows=1, ncols=2)
-    render_2d_mpl(locdata_blobs_2d, ax=ax[0])
-    render_2d_mpl(locdata_blobs_2d, bin_range="zero", ax=ax[1])
+    render_2d_mpl(locdata_blobs_2d, ax=ax[0], bin_size=10)
+    render_2d_mpl(locdata_blobs_2d, bin_size=10, bin_range="zero", ax=ax[1])
 
-    render_2d_mpl(locdata_blobs_2d, ax=ax[0], colorbar_kws=dict(ax=ax[0]))
-    render_2d_mpl(locdata_blobs_2d, bin_range="zero", ax=ax[1])
+    render_2d_mpl(locdata_blobs_2d, ax=ax[0], bin_size=10, colorbar_kws=dict(ax=ax[0]))
+    render_2d_mpl(locdata_blobs_2d, bin_size=10, bin_range="zero", ax=ax[1])
 
     plt.close("all")
 

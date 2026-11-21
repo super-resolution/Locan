@@ -14,8 +14,8 @@ from scipy.spatial.distance import cdist, pdist
 from shapely.geometry import Point
 
 from locan.data.locdata import LocData
-from locan.data.locdata_utils import _check_loc_properties
 from locan.data.regions.region import Region2D, RoiRegion
+from locan.data.validation import _check_loc_properties
 
 if TYPE_CHECKING:
     from locan.data.regions.region import Region

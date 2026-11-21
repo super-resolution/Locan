@@ -17,7 +17,7 @@ from matplotlib import colors as mcolors
 
 from locan import config, locdata_id
 from locan.data import LocData
-from locan.data.locdata_utils import _check_loc_properties
+from locan.data.validation import _check_loc_properties
 from locan.dependencies import HAS_DEPENDENCY, needs_package
 from locan.process.aggregate import histogram
 from locan.process.bins import Bins

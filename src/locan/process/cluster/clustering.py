@@ -23,7 +23,7 @@ from sklearn.cluster import DBSCAN, HDBSCAN
 
 from locan import config
 from locan.data.locdata import LocData
-from locan.data.locdata_utils import _check_loc_properties
+from locan.data.validation import _check_loc_properties
 from locan.process.aggregate import _accumulate_2d, _data_bin_range
 from locan.process.bins import Bins
 

@@ -343,46 +343,6 @@ def _bump_property_key(
     return new_property_label
 
 
-# todo: merge with locan.data.validation._check_loc_properties, which differs
-#  in rejecting iterables other than list or tuple
-def _check_loc_properties(
-    locdata: LocData, loc_properties: str | Iterable[str] | None
-) -> list[str]:
-    """
-    Check that loc_properties are valid property keys in locdata.
-
-    Parameters
-    ----------
-    locdata
-        Localization data
-    loc_properties
-        LocData property keys.
-        If None the coordinate_keys of locdata are used.
-
-    Returns
-    -------
-    list[str]
-        Valid localization property keys
-    """
-    if loc_properties is None:  # use coordinate_keys
-        labels = locdata.coordinate_keys.copy()
-    elif isinstance(loc_properties, str):
-        if loc_properties not in locdata.data.columns:
-            raise ValueError(
-                f"{loc_properties} is not a valid property in locdata.data."
-            )
-        labels = [loc_properties]
-    else:
-        labels = []
-        for loc_property in loc_properties:
-            if loc_property not in locdata.data.columns:
-                raise ValueError(
-                    f"{loc_property} is not a valid property in locdata.data."
-                )
-            labels.append(loc_property)
-    return labels
-
-
 def _dataframe_to_pandas(
     dataframe: pd.DataFrame | DataFrame | None, allow_copy: bool = True
 ) -> pd.DataFrame | None:

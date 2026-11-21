@@ -19,7 +19,7 @@ from matplotlib import pyplot as plt
 
 from locan import config
 from locan.data import LocData
-from locan.data.locdata_utils import _check_loc_properties
+from locan.data.validation import _check_loc_properties
 from locan.dependencies import HAS_DEPENDENCY
 from locan.process.aggregate import histogram
 from locan.process.bins import Bins

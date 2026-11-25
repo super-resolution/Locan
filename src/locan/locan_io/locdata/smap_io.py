@@ -174,7 +174,7 @@ def save_SMAP_csv(
     inv_map = {v: k for k, v in locan.constants.SMAP_KEYS.items()}
 
     # rename columns
-    dataframe = dataframe.rename(index=str, columns=inv_map, inplace=False)
+    dataframe = dataframe.rename(index=str, columns=inv_map)
     valid_smap_columns = [
         key for key in dataframe.columns if key in locan.constants.SMAP_KEYS
     ]

@@ -514,7 +514,7 @@ class LocData:
             new_columns = [
                 column for column in new_df.columns if column in self.dataframe.columns
             ]
-            new_df.drop(columns=new_columns, inplace=True, errors="ignore")
+            new_df = new_df.drop(columns=new_columns, errors="ignore")
             self.dataframe = pd.concat([self.dataframe, new_df], axis=1)
         return self
 
@@ -564,7 +564,7 @@ class LocData:
             new_columns = [
                 column for column in new_df.columns if column in self.dataframe.columns
             ]
-            new_df.drop(columns=new_columns, inplace=True, errors="ignore")
+            new_df = new_df.drop(columns=new_columns, errors="ignore")
             self.dataframe = pd.concat([self.dataframe, new_df], axis=1)
         return self
 
@@ -1390,7 +1390,7 @@ class LocData:
             The modified object
         """
         if reset_index is True:
-            self.dataframe.reset_index(drop=True, inplace=True)
+            self.dataframe = self.dataframe.reset_index(drop=True)
 
         # todo: the region is kept but its properties (region_measure,
         #  localization_density, subregion_measure) are not set again.
@@ -1502,7 +1502,7 @@ class LocData:
             raise ValueError("references has undefined value.")
 
         if reset_index is True:
-            self.dataframe.reset_index(drop=True, inplace=True)
+            self.dataframe = self.dataframe.reset_index(drop=True)
 
         return self
 
@@ -1528,7 +1528,7 @@ class LocData:
             new_columns = [
                 column for column in new_df.columns if column in self.dataframe.columns
             ]
-            new_df.drop(columns=new_columns, inplace=True, errors="ignore")
+            new_df = new_df.drop(columns=new_columns, errors="ignore")
             self.dataframe = pd.concat([self.dataframe, new_df], axis=1)
         return self
 
@@ -1553,7 +1553,7 @@ class LocData:
             new_columns = [
                 column for column in new_df.columns if column in self.dataframe.columns
             ]
-            new_df.drop(columns=new_columns, inplace=True, errors="ignore")
+            new_df = new_df.drop(columns=new_columns, errors="ignore")
             self.dataframe = pd.concat([self.dataframe, new_df], axis=1)
         return self
 

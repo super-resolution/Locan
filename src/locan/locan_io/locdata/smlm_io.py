@@ -435,7 +435,7 @@ def load_SMLM_file(
                                 f"Column {header} is not a Locan property standard."
                             )
                             column_keys[header] = header
-                    dataframe.rename(columns=column_keys, inplace=True)
+                    dataframe = dataframe.rename(columns=column_keys)
 
                     if convert:
                         dataframe = convert_property_types(

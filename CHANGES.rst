@@ -163,6 +163,7 @@ Other Changes and Additions
 - fix the type errors reported by pyrefly 1.5
 - require ``typing_extensions>=4.6``: ``deprecated`` was added in 4.5, and 4.6 is
   the first release that can be imported on Python 3.12
+- remove pandas kwarg ``inplace``.
 
 
 0.22 - 2026-10-17

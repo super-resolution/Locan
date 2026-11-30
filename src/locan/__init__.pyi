@@ -162,6 +162,7 @@ from .process import (
     Selector as Selector,
     bunwarp as bunwarp,
     cluster_by_bin as cluster_by_bin,
+    cluster_by_radius as cluster_by_radius,
     cluster_dbscan as cluster_dbscan,
     cluster_hdbscan as cluster_hdbscan,
     distance_to_point as distance_to_point,
@@ -186,6 +187,7 @@ from .process import (
     serial_clustering as serial_clustering,
     standardize as standardize,
     statistics as statistics,
+    thin_by_distance as thin_by_distance,
     track as track,
     transform_affine as transform_affine,
     transform_counts_to_photons as transform_counts_to_photons,
@@ -244,6 +246,7 @@ from .visualize import (
     render_2d_napari_image as render_2d_napari_image,
     render_2d_rgb_mpl as render_2d_rgb_mpl,
     render_2d_rgb_napari as render_2d_rgb_napari,
+    # pyrefly: ignore[deprecated]  # reason: exported until it is removed
     render_2d_scatter_density as render_2d_scatter_density,
     render_3d as render_3d,
     render_3d_napari as render_3d_napari,

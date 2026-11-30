@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from locan import AlphaShape, LocData, Rectangle, Region
+from locan import AlphaShape, Interval, LocData, Rectangle, Region
 from locan.data import metadata_pb2
 
 # fixtures for DataFrames (fixtures for LocData are defined in conftest.py)
@@ -135,18 +135,58 @@ def test_update_properties():
 def test_LocData_empty(df_empty):
     dat = LocData()
     assert dat.data.empty
-    assert dat.properties == {"localization_count": 0, "region_measure_bb": 0}
+    assert dat.properties == pytest.approx(
+        {"localization_count": 0, "region_measure_bb": np.nan}, nan_ok=True
+    )
     assert len(dat) == 0
     assert dat.coordinate_keys == []
     assert dat.dimension == 0
 
     dat = LocData(dataframe=df_empty)
     assert dat.data.empty
-    assert dat.properties == {"localization_count": 0, "region_measure_bb": 0}
+    assert dat.properties == pytest.approx(
+        {"localization_count": 0, "region_measure_bb": np.nan}, nan_ok=True
+    )
     assert len(dat) == 0
     assert dat.coordinate_keys == []
     assert dat.dimension == 0
     # hulls are tested with locdata fixtures further down.
+
+
+@pytest.mark.parametrize("is_selection", [False, True])
+def test_LocData_empty_with_loc_properties(df_groups, is_selection):
+    if is_selection:
+        dat = LocData.from_selection(
+            locdata=LocData.from_dataframe(dataframe=df_groups), indices=[]
+        )
+    else:
+        dat = LocData.from_dataframe(dataframe=df_groups.iloc[:0])
+    assert len(dat) == 0
+    assert dat.coordinate_keys == ["position_x", "position_y"]
+    assert dat.properties == pytest.approx(
+        {
+            "localization_count": 0,
+            "position_x": np.nan,
+            "uncertainty_x": np.nan,
+            "position_y": np.nan,
+            "uncertainty_y": np.nan,
+            "intensity": np.nan,
+            "local_background": np.nan,
+            "frame": np.nan,
+            "region_measure_bb": np.nan,
+        },
+        nan_ok=True,
+    )
+    assert np.array_equal(dat.centroid, [np.nan, np.nan], equal_nan=True)
+
+
+@pytest.mark.parametrize("n_localizations", [0, 1])
+def test_LocData_inertia_moments_for_too_few_localizations(df_simple, n_localizations):
+    dat = LocData.from_dataframe(dataframe=df_simple.iloc[:n_localizations])
+    with pytest.warns(UserWarning, match="inertia_moments"):
+        assert dat.inertia_moments is None
+    assert "orientation_im" not in dat.properties
+    assert "circularity_im" not in dat.properties
 
 
 def test_LocData_from_dataframe(df_simple):
@@ -405,7 +445,9 @@ def test_LocData_concat(df_simple):
     col = LocData.concat([LocData(), LocData()], meta=COMMENT_METADATA)
     assert col.dimension == 0
     assert len(col) == 0
-    assert col.properties == {"localization_count": 0, "region_measure_bb": 0}
+    assert col.properties == pytest.approx(
+        {"localization_count": 0, "region_measure_bb": np.nan}, nan_ok=True
+    )
     assert col.meta.comment == COMMENT_METADATA.comment
 
     dat = LocData.from_dataframe(dataframe=df_simple)
@@ -647,6 +689,37 @@ def test_locdata_region(df_simple):
     assert dat.region.region_measure == 2
 
 
+@pytest.mark.parametrize(
+    "kwargs, n_warnings",
+    [({}, 0), ({"check": False}, 0), ({"check": True}, 1)],
+)
+def test_locdata_set_region(df_simple, caplog, kwargs, n_warnings):
+    region = Rectangle((0, 0), 2, 1, 10)
+    dat = LocData.from_dataframe(dataframe=df_simple)
+    assert dat.set_region(region, **kwargs) is dat
+    assert dat.region is region
+    assert dat.properties["region_measure"] == 2
+    assert dat.properties["subregion_measure"] == 6
+    assert dat.properties["localization_density"] == 2.5
+    messages = [record.message for record in caplog.records]
+    assert messages.count("Not all coordinates are within region.") == n_warnings
+
+
+def test_locdata_set_region_to_none(df_simple):
+    dat = LocData.from_dataframe(dataframe=df_simple)
+    dat.set_region(Rectangle((0, 0), 2, 1, 10))
+    dat.set_region(None)
+    assert dat.region is None
+    for key in ["region_measure", "subregion_measure", "localization_density"]:
+        assert key not in dat.properties
+
+
+def test_locdata_set_region_with_wrong_dimension(df_simple):
+    dat = LocData.from_dataframe(dataframe=df_simple)
+    with pytest.raises(TypeError, match="dimension"):
+        dat.set_region(Interval(0, 1))
+
+
 # standard LocData fixtures
 
 
@@ -758,6 +831,17 @@ def test_locdata_from_selection_with_single_index(locdata_non_standard_index):
 def test_locdata_from_selection_selects_all_by_default(locdata_non_standard_index):
     sel = LocData.from_selection(locdata=locdata_non_standard_index)
     assert list(sel.data.index) == [2, 1, 5, 10, 100, 200]
+
+
+def test_locdata_from_selection_does_not_check_region(df_simple, caplog):
+    dat = LocData.from_dataframe(dataframe=df_simple)
+    dat.region = Rectangle((0, 0), 2, 1, 10)
+    caplog.clear()
+    sel = LocData.from_selection(locdata=dat, indices=[2, 3])
+    assert sel.region is dat.region
+    assert sel.properties["region_measure"] == 2
+    messages = [record.message for record in caplog.records]
+    assert "Not all coordinates are within region." not in messages
 
 
 def test_locdata_selection_is_computed_once(locdata_2d, monkeypatch):
@@ -1027,3 +1111,133 @@ def test_update_properties_in_references(df_simple, caplog):
     new_properties.index = [3, 1]
     with pytest.raises(ValueError):
         new_collection.update_properties_in_references(properties=new_properties)
+
+
+@pytest.fixture()
+def df_groups():
+    """
+    Fixture for returning localizations with arbitrary index that form the
+    groups in `GROUP_LABELS`.
+    """
+    dict_ = {
+        "position_x": [0.0, 10, 1, 20, 2, 10],
+        "position_y": [0.0, 10, 1, 20, 5, 12],
+        "uncertainty_x": [1.0, 2, 2, 3, 1, 2],
+        "intensity": [1.0, 4, 2, 6, 3, 5],
+        "local_background": [1.0, 2, 1, 6, 4, 4],
+        "frame": [3, 7, 1, 9, 2, 8],
+    }
+    return pd.DataFrame.from_dict(dict_).set_axis([2, 1, 5, 10, 100, 200])
+
+
+GROUP_LABELS = [7, 3, 7, 5, 7, 3]
+
+
+def collect_selections(locdata, labels):
+    return LocData.from_collection(
+        [
+            LocData.from_selection(locdata=locdata, indices=group.index.to_numpy())
+            for _, group in labels.groupby(labels)
+        ]
+    )
+
+
+def comparable_meta(locdata):
+    meta = metadata_pb2.Metadata()
+    meta.CopyFrom(locdata.meta)
+    for field in ("identifier", "modification_time"):
+        meta.ClearField(field)
+    return meta
+
+
+def assert_same_selections(collection, expected):
+    pd.testing.assert_frame_equal(collection.data, expected.data)
+    assert len(collection.references) == len(expected.references)
+    for selection, expected_selection in zip(
+        collection.references, expected.references
+    ):
+        assert vars(selection).keys() == vars(expected_selection).keys()
+        assert list(selection.properties) == list(expected_selection.properties)
+        assert selection.properties == pytest.approx(expected_selection.properties)
+        pd.testing.assert_frame_equal(selection.data, expected_selection.data)
+        assert selection.references is expected_selection.references
+        assert selection.region is expected_selection.region
+        assert selection.dimension == expected_selection.dimension
+        assert np.array_equal(
+            selection.bounding_box.hull, expected_selection.bounding_box.hull
+        )
+        assert comparable_meta(selection) == comparable_meta(expected_selection)
+
+
+@pytest.mark.parametrize(
+    "modify, counts",
+    [
+        pytest.param(lambda df: df, [2, 1, 3], id="all_properties"),
+        pytest.param(
+            lambda df: df[["position_x", "position_y"]], [2, 1, 3], id="coordinates"
+        ),
+        pytest.param(
+            lambda df: df.assign(position_z=np.arange(6.0)), [2, 1, 3], id="3d"
+        ),
+        pytest.param(
+            lambda df: df.assign(intensity=[1, np.nan, 3, 4, 5, 6]),
+            [2, 1, 3],
+            id="nan",
+        ),
+        pytest.param(
+            lambda df: df.set_axis([2, 2, 5, 10, 100, 200]),
+            [3, 1, 4],
+            id="duplicate_index",
+        ),
+    ],
+)
+def test_locdata__from_groups(df_groups, modify, counts):
+    locdata = LocData.from_dataframe(dataframe=modify(df_groups))
+    labels = pd.Series(GROUP_LABELS, index=locdata.data.index).iloc[::-1]
+    expected = collect_selections(locdata, labels)
+
+    collection = LocData._from_groups(locdata=locdata, labels=labels)
+    assert_same_selections(collection, expected)
+    assert collection.data.localization_count.tolist() == counts
+
+    collection = LocData._from_groups(locdata=locdata, labels=labels, reduce=True)
+    assert collection.references is None
+    pd.testing.assert_frame_equal(collection.data, expected.data)
+    assert collection.meta.ancestor_identifiers == [locdata.meta.identifier]
+
+
+@pytest.mark.parametrize(
+    "region",
+    [
+        Rectangle((-1, -1), 30, 30, 0),
+        Rectangle((-1, -1), 15, 15, 0),
+        Rectangle((0, 0), 0, 30, 0),
+    ],
+)
+def test_locdata__from_groups_with_region(df_groups, caplog, region):
+    locdata = LocData.from_dataframe(dataframe=df_groups)
+    locdata.region = region
+    labels = pd.Series(GROUP_LABELS, index=locdata.data.index)
+    expected = collect_selections(locdata, labels)
+
+    caplog.clear()
+    collection = LocData._from_groups(locdata=locdata, labels=labels)
+    messages = [record.message for record in caplog.records]
+    assert "Not all coordinates are within region." not in messages
+    assert_same_selections(collection, expected)
+    assert collection.references[0].region is region
+
+
+def test_locdata__from_groups_with_missing_indices(df_groups):
+    locdata = LocData.from_dataframe(dataframe=df_groups)
+    labels = pd.Series([1, 1, 2], index=[2, 99, 5])
+    with pytest.warns(FutureWarning, match="not in the referenced LocData"):
+        collection = LocData._from_groups(locdata=locdata, labels=labels)
+    assert [list(ref.data.index) for ref in collection.references] == [[2], [5]]
+
+
+def test_locdata__from_groups_empty(df_groups):
+    locdata = LocData.from_dataframe(dataframe=df_groups)
+    collection = LocData._from_groups(locdata=locdata, labels=pd.Series(dtype=int))
+    assert len(collection) == 0
+    assert collection.references == []

@@ -7,7 +7,7 @@ This module provides functions for rendering locdata objects in 2D.
 from __future__ import annotations
 
 import logging
-import warnings
+import sys
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -19,7 +19,7 @@ from matplotlib import pyplot as plt
 
 from locan import config
 from locan.data import LocData
-from locan.data.locdata_utils import _check_loc_properties
+from locan.data.validation import _check_loc_properties
 from locan.dependencies import HAS_DEPENDENCY
 from locan.process.aggregate import histogram
 from locan.process.bins import Bins
@@ -27,6 +27,11 @@ from locan.process.properties import ranges
 from locan.rois.roi import Roi, _MplSelector
 from locan.visualize.colormap import ColormapType, get_colormap
 from locan.visualize.transform import adjust_contrast
+
+if sys.version_info >= (3, 13):
+    from warnings import deprecated
+else:
+    from typing_extensions import deprecated
 
 if HAS_DEPENDENCY["mpl_scatter_density"]:
     import mpl_scatter_density  # type: ignore [missing-import]
@@ -55,7 +60,7 @@ def render_2d_mpl(
     other_property: str | None = None,
     bins: Bins | bh.axis.Axis | bh.axis.AxesTuple | None = None,
     n_bins: int | Sequence[int] | None = None,
-    bin_size: float | Sequence[float] | Sequence[Sequence[float]] | None = 10,
+    bin_size: float | Sequence[float] | Sequence[Sequence[float]] | None = None,
     bin_edges: Sequence[float] | Sequence[Sequence[float]] | None = None,
     bin_range: (
         tuple[float, float]
@@ -185,6 +190,10 @@ def render_2d_mpl(
     return ax
 
 
+@deprecated(
+    "`render_2d_scatter_density` is deprecated, "
+    "use third-party methods like datashader instead."
+)
 def render_2d_scatter_density(
     locdata: LocData,
     loc_properties: list[str] | None = None,
@@ -253,13 +262,6 @@ def render_2d_scatter_density(
     """
     if not HAS_DEPENDENCY["mpl_scatter_density"]:
         raise ImportError("mpl-scatter-density is required.")
-
-    warnings.warn(
-        "This function is deprecated. "
-        "Use third-party methods like datashader instead.",
-        DeprecationWarning,
-        stacklevel=2,
-    )
 
     # Provide matplotlib.axes.Axes if not provided
     if ax is None:
@@ -344,6 +346,7 @@ def scatter_2d_mpl(
     ax: mpl.axes.Axes | None = None,
     index: bool = True,
     text_kwargs: dict[str, Any] | None = None,
+    loc_properties: list[str] | None = None,
     **kwargs: Any,
 ) -> mpl.axes.Axes:
     """
@@ -359,6 +362,9 @@ def scatter_2d_mpl(
        Flag indicating if element indices are shown.
     text_kwargs
        Keyword arguments for :func:`matplotlib.axes.Axes.text`.
+    loc_properties
+       Localization properties to be plotted on the x- and y-axis.
+       If None, the coordinates of `locdata` are used.
     kwargs
        Other parameters passed to :func:`matplotlib.axes.Axes.scatter`.
 
@@ -366,6 +372,12 @@ def scatter_2d_mpl(
     -------
     matplotlib.axes.Axes
        Axes object with the image.
+
+    Raises
+    ------
+    ValueError
+       If `loc_properties` are not valid properties in `locdata` or
+       their number is not 2.
     """
     if text_kwargs is None:
         text_kwargs = {}
@@ -380,7 +392,12 @@ def scatter_2d_mpl(
             logger.warning("Locdata carries a single localization.")
         return ax
 
-    coordinates = locdata.coordinates
+    labels = _check_loc_properties(locdata, loc_properties)
+    if len(labels) != 2:
+        raise ValueError(
+            f"`scatter_2d_mpl` requires 2 `loc_properties`, got {len(labels)}."
+        )
+    coordinates = locdata.data[labels].to_numpy()
     scatter_kwargs: dict[str, Any] = {"marker": "+", "color": "grey"}
     ax.scatter(*coordinates.T, **(scatter_kwargs | kwargs))
 
@@ -393,7 +410,7 @@ def scatter_2d_mpl(
                 **dict({"color": "grey", "size": 20}, **text_kwargs),
             )
 
-    ax.set(xlabel="position_x", ylabel="position_y")
+    ax.set(xlabel=labels[0], ylabel=labels[1])
 
     return ax
 
@@ -463,7 +480,7 @@ def render_2d_rgb_mpl(
     other_property: str | None = None,
     bins: Bins | bh.axis.Axis | bh.axis.AxesTuple | None = None,
     n_bins: int | Sequence[int] | None = None,
-    bin_size: float | Sequence[float] | Sequence[Sequence[float]] | None = 10,
+    bin_size: float | Sequence[float] | Sequence[Sequence[float]] | None = None,
     bin_edges: Sequence[float] | Sequence[Sequence[float]] | None = None,
     bin_range: (
         tuple[float, float]

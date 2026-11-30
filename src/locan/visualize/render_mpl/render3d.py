@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING, Any
 
 from matplotlib import pyplot as plt
 
+from locan.data.validation import _check_loc_properties
+
 if TYPE_CHECKING:
     import matplotlib as mpl
 
@@ -26,6 +28,7 @@ def scatter_3d_mpl(
     ax: mpl.axes.Axes | None = None,
     index: bool = True,
     text_kwargs: dict[str, Any] | None = None,
+    loc_properties: list[str] | None = None,
     **kwargs: Any,
 ) -> mpl.axes.Axes:
     """
@@ -41,6 +44,9 @@ def scatter_3d_mpl(
        Flag indicating if element indices are shown.
     text_kwargs
        Keyword arguments for :func:`matplotlib.axes.Axes.text`.
+    loc_properties
+       Localization properties to be plotted on the x-, y- and z-axis.
+       If None, the coordinates of `locdata` are used.
     kwargs
        Other parameters passed to :func:`matplotlib.axes.Axes.scatter`.
 
@@ -48,6 +54,12 @@ def scatter_3d_mpl(
     -------
     matplotlib.axes.Axes3D
        Axes object with the image.
+
+    Raises
+    ------
+    ValueError
+       If `loc_properties` are not valid properties in `locdata` or
+       their number is not 3.
     """
     if text_kwargs is None:
         text_kwargs = {}
@@ -62,7 +74,12 @@ def scatter_3d_mpl(
             logger.warning("Locdata carries a single localization.")
         return ax
 
-    coordinates = locdata.coordinates
+    labels = _check_loc_properties(locdata, loc_properties)
+    if len(labels) != 3:
+        raise ValueError(
+            f"`scatter_3d_mpl` requires 3 `loc_properties`, got {len(labels)}."
+        )
+    coordinates = locdata.data[labels].to_numpy()
     scatter_kwargs: dict[str, Any] = {"marker": "+", "color": "grey"}
     ax.scatter(*coordinates.T, **(scatter_kwargs | kwargs))
 
@@ -75,6 +92,6 @@ def scatter_3d_mpl(
                 **dict({"color": "grey", "size": 20}, **text_kwargs),
             )
 
-    ax.set(xlabel="position_x", ylabel="position_y", zlabel="position_z")
+    ax.set(xlabel=labels[0], ylabel=labels[1], zlabel=labels[2])
 
     return ax

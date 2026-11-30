@@ -15,9 +15,25 @@ New Features
   how a range that is not divisible by ``bin_size`` is treated
 - new ``Bins`` members: ``to_boost_histogram_axes()``, ``digitize()``, ``extent``,
   ``with_labels()``, ``isclose()``, ``__eq__`` and ``__repr__``
+- ``track`` takes ``reduce=True`` to return the collection of tracks without a
+  ``LocData`` reference for each track
+- ``cluster_by_radius`` collects the localizations within a radius of given
+  positions as clusters
+- ``LocData.set_region`` sets the region with an optional check that all
+  localizations are within the region
+- ``thin_by_distance`` thins localizations such that all remaining localizations
+  are farther apart than a minimum distance
+- ``distance_to_point``, ``distance_to_region``, ``distance_to_region_boundary``
+  and ``max_distance`` take ``loc_properties`` to select the localization
+  properties that are used as coordinates
+- ``scatter_2d_mpl`` and ``scatter_3d_mpl`` take ``loc_properties`` to select the
+  localization properties that are plotted; the axes are labelled with them
 
 API Changes
 -----------
+- ``scatter_2d_mpl`` and ``scatter_3d_mpl`` raise ``ValueError`` if the number of
+  plotted properties is not 2 and 3, respectively (e.g. 3D localizations in
+  ``scatter_2d_mpl`` without ``loc_properties``)
 - ``Bins`` moved to the new module ``locan.process.bins``; ``locan.process.aggregate``
   keeps ``histogram``. The public name ``locan.Bins`` is unchanged.
 - ``Bins`` is immutable and stores only bin edges; ``n_bins``, ``bin_size``,
@@ -42,6 +58,32 @@ API Changes
   (``FutureWarning``) and will raise a ``KeyError`` in a future version
 - columns in the ``dataframe`` of a selection are joined to the selected rows only;
   rows for other index labels are no longer appended
+- the properties of an empty ``LocData`` are ``nan``: the coordinates and their
+  uncertainties (previously missing), ``intensity`` and ``region_measure_bb``
+  (previously 0)
+- ``inertia_moments`` raises ``TypeError`` for fewer than two points
+- ``LocData.from_selection`` (and with it ``LocData.from_chunks`` and the cluster
+  functions), ``track``, ``select_by_region`` and ``Roi.locdata`` hand a region to
+  the new ``LocData`` objects without checking again that all localizations are
+  within the region; a collection of clusters still checks its centroids
+- deprecated functions, methods and properties are marked with the ``deprecated``
+  decorator (PEP 702), so type checkers and IDEs flag their use; their warnings name
+  the deprecated object and its replacement
+- ``distance_to_region`` and ``distance_to_region_boundary`` raise ``ValueError`` if
+  the number of coordinates (or ``loc_properties``) is not the region dimension;
+  for 3D localizations and a 2D region the z coordinate was silently ignored
+- ``max_distance`` is computed from the localization data and no longer computes
+  ``LocData.convex_hull`` (nor adds its properties) on the way; it raises
+  ``ValueError`` for values that are not finite
+- ``select_by_region`` raises ``ValueError`` if ``loc_properties`` is None and the
+  region dimension is not the dimension of the localizations (previously a
+  ``TypeError`` from setting the region); select 3D localizations by a 2D region
+  with ``loc_properties``
+- ``Roi.locdata``: taking the first coordinates if ``loc_properties`` is not set and
+  the region dimension is not the dimension of the localizations (e.g. a 2D region
+  for 3D localizations) is deprecated (``FutureWarning``) and will raise a
+  ``ValueError`` in a future version
+- change default for bin_size to None in all render functions
 
 Bug Fixes
 ---------
@@ -69,6 +111,27 @@ Bug Fixes
 - fix: ``cluster_by_bin`` and ``select_by_image_mask`` select localizations by index
   label instead of row position
 - fix: LocalizationPrecision.compute includes the last pair of successive frames.
+- fix: ``track`` records its call in the metadata history of the returned
+  collection instead of replacing the history of the input ``locdata``
+- fix: ``LocData.centroid`` raised ``KeyError`` for an empty ``LocData``
+- fix: ``LocData.inertia_moments`` raised for fewer than two localizations instead
+  of warning that the properties could not be computed
+- fix: ``LocalizationPrecision.distribution_statistics.pairwise_distribution`` is
+  ``None`` instead of missing when no successive localizations were found
+- fix: ``regions_union``, ``expand_region`` and ``surrounding_region`` no longer emit
+  a ``DeprecationWarning`` for locan's own call of ``Region2D.from_shapely``;
+  ``MultiPolygon.points`` warns once instead of once more for every polygon
+- fix: ``max_distance`` returned ``nan`` for collinear or coplanar localizations
+- fix: ``select_by_region`` raised ``TypeError`` for 3D localizations and a 2D
+  region also with ``loc_properties``, and stored the region as region of the
+  coordinates for ``loc_properties`` other than the coordinates; the region of the
+  new ``LocData`` is None in both cases
+- fix: ``LocData.set_region`` and assigning to ``LocData.region`` kept the properties
+  ``region_measure``, ``localization_density`` and ``subregion_measure`` of the
+  previous region if the new region was None, e.g. in the results of ``Roi.locdata``
+  and ``select_by_region`` for a ``LocData`` with a region
+- fix: ``Roi.locdata`` did not hand the region to the new ``LocData`` if
+  ``loc_properties`` were the coordinates given as a tuple
 
 Other Changes and Additions
 ---------------------------
@@ -89,10 +152,18 @@ Other Changes and Additions
   freeze is removed)
 - building a ``LocData`` selection is about 10 times faster; ``len``,
   ``coordinates``, ``coordinate_keys`` and ``centroid`` no longer recompute it
+- ``track`` computes the properties of all tracks in one pass, which is about 9
+  times faster for 10 000 tracks; the selections in ``references`` compute their
+  data and hulls on request, weighted uncertainties agree with the previous values
+  within rounding error and a localization outside the region is logged once
 - refactor Fourier ring/shell correlation with performance gain
 - LocalizationPrecision.compute is vectorised (a single KD-tree query instead of a loop over frames and pairs).
 - locan.config.n_cpus must be a positive integer, -1 (all CPU cores) or -2 (all CPU cores but one); 0 and values below -2 raise a ValidationError
 - locan.config validates settings on assignment
+- fix the type errors reported by pyrefly 1.5
+- require ``typing_extensions>=4.6``: ``deprecated`` was added in 4.5, and 4.6 is
+  the first release that can be imported on Python 3.12
+- remove pandas kwarg ``inplace``.
 
 
 0.22 - 2026-10-17

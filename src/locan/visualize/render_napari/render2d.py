@@ -17,7 +17,7 @@ from matplotlib import colors as mcolors
 
 from locan import config, locdata_id
 from locan.data import LocData
-from locan.data.locdata_utils import _check_loc_properties
+from locan.data.validation import _check_loc_properties
 from locan.dependencies import HAS_DEPENDENCY, needs_package
 from locan.process.aggregate import histogram
 from locan.process.bins import Bins
@@ -286,7 +286,7 @@ def render_2d_rgb_napari(
     other_property: str | None = None,
     bins: Bins | bh.axis.Axis | bh.axis.AxesTuple | None = None,
     n_bins: int | Sequence[int] | None = None,
-    bin_size: float | Sequence[float] | Sequence[Sequence[float]] | None = 10,
+    bin_size: float | Sequence[float] | Sequence[Sequence[float]] | None = None,
     bin_edges: Sequence[float] | Sequence[Sequence[float]] | None = None,
     bin_range: (
         tuple[float, float]

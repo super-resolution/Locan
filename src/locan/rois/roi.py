@@ -39,6 +39,11 @@ from locan.data.regions import region
 from locan.data.regions.region import Region, RoiRegion
 from locan.utils.miscellaneous import _get_subclasses
 
+if sys.version_info >= (3, 13):
+    from warnings import deprecated
+else:
+    from typing_extensions import deprecated
+
 __all__: list[str] = ["Roi", "rasterize", "load_locdata_from_roi_file"]
 
 logger = logging.getLogger(__name__)
@@ -371,6 +376,12 @@ class Roi:
         self.loc_properties or by taking the first applicable
         locdata.coordinate_keys.
 
+        .. deprecated:: 0.23
+            Taking the first coordinates if `loc_properties` is not set
+            and the dimension of the region is not the dimension of the
+            localization data. This will raise a ValueError in a future
+            version; set `loc_properties` instead.
+
         Parameters
         ----------
         reduce
@@ -401,6 +412,19 @@ class Roi:
             if self.loc_properties:
                 pfr = self.loc_properties
             else:
+                # todo: raise ValueError like select_by_region. Before that,
+                #  rasterize, select_by_drawing_mpl and get_rois (napari) have
+                #  to set loc_properties in the Roi objects they create.
+                if self.region.dimension != locdata.dimension:
+                    warnings.warn(
+                        f"The dimension of the region ({self.region.dimension}) "
+                        f"is not the dimension of the localization data "
+                        f"({locdata.dimension}) and the first coordinates are "
+                        f"taken. In a future version this will raise a "
+                        f"ValueError; set `loc_properties` instead.",
+                        FutureWarning,
+                        stacklevel=2,
+                    )
                 pfr = locdata.coordinate_keys[0 : self.region.dimension]
 
             points = locdata.data[list(pfr)].values
@@ -410,8 +434,8 @@ class Roi:
             new_locdata = LocData.from_selection(
                 locdata=locdata, indices=locdata_indices_to_keep
             )
-            if pfr == new_locdata.coordinate_keys:
-                new_locdata.region = self._region
+            if list(pfr) == new_locdata.coordinate_keys:
+                new_locdata.set_region(self._region, check=False)
             else:
                 new_locdata.region = None
 
@@ -548,6 +572,7 @@ class RoiLegacy_0:
         if isinstance(region_, RoiRegion):
             self._region = region_
 
+    @deprecated("RoiLegacy.to_yaml is deprecated, use Roi.to_yaml instead")
     def to_yaml(self, path=None):  # type: ignore
         """
         Save Roi object in yaml format.
@@ -558,12 +583,6 @@ class RoiLegacy_0:
             Path for yaml file. If None a roi file path is generated from
             the metadata.
         """
-        warnings.warn(
-            "RoiLegacy.to_yaml is deprecated, use Roi.to_yaml instead",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-
         # prepare path
         if path is None and isinstance(self.reference, LocData):
             _file_path = Path(self.reference.meta.file.path)
@@ -699,6 +718,8 @@ class RoiLegacy_0:
             new_locdata = LocData.from_selection(
                 locdata=locdata, indices=locdata_indices_to_keep
             )
+            # todo: a tuple of properties_for_roi is never equal to the list of
+            #  coordinate_keys (fixed in Roi.locdata).
             if pfr == new_locdata.coordinate_keys:
                 new_locdata.region = self._region  # type: ignore
             else:

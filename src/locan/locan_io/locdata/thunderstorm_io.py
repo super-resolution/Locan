@@ -166,7 +166,7 @@ def save_thunderstorm_csv(
     inv_map = {v: k for k, v in locan.constants.THUNDERSTORM_KEYS.items()}
 
     # rename columns
-    dataframe = dataframe.rename(index=str, columns=inv_map, inplace=False)
+    dataframe = dataframe.rename(index=str, columns=inv_map)
 
     # write to csv
     dataframe.to_csv(path, float_format="%.10g", index=False)  # type: ignore[arg-type]

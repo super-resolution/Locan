@@ -1,14 +1,19 @@
 import logging
+import warnings
 from copy import deepcopy
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import pytest
+from scipy.spatial.distance import pdist
 from shapely import affinity
 from shapely.geometry import MultiPoint
+from sklearn.preprocessing import normalize
 
 from locan import (
     Ellipse,
+    LocData,
     Rectangle,
     RoiRegion,
     distance_to_point,
@@ -86,6 +91,34 @@ def test_distance_to_region_boundary(locdata_2d):
     plt.close("all")
 
 
+@pytest.mark.parametrize(
+    "function, expected",
+    [
+        (distance_to_region, [0, 1, 1, 2, 0, 1]),
+        (distance_to_region_boundary, [0, 1, 1, 2, 1, 1]),
+    ],
+)
+def test_distance_to_region_loc_properties(locdata_3d, function, expected):
+    region = Rectangle((1, 1), 3, 3, 0)
+    distances = function(
+        locdata_3d, region, loc_properties=["position_y", "position_z"]
+    )
+    assert np.array_equal(distances, expected)
+
+
+@pytest.mark.parametrize("function", [distance_to_region, distance_to_region_boundary])
+def test_distance_to_region_dimension_mismatch(locdata_3d, function):
+    region = Rectangle((1, 1), 3, 3, 0)
+    with pytest.raises(ValueError, match="dimension of `region`"):
+        function(locdata_3d, region)
+
+
+@pytest.mark.parametrize("function", [distance_to_region, distance_to_region_boundary])
+def test_distance_to_region_empty_locdata(locdata_empty, function):
+    distances = function(locdata_empty, Rectangle((1, 1), 3, 3, 0))
+    assert distances.shape == (0,)
+
+
 def test_max_distance_2d(locdata_2d):
     locdata_2d = deepcopy(locdata_2d)
     mdist = max_distance(locdata=locdata_2d)
@@ -96,6 +129,76 @@ def test_max_distance_3d(locdata_3d):
     locdata_3d = deepcopy(locdata_3d)
     mdist = max_distance(locdata=locdata_3d)
     assert mdist == {"max_distance": 6.164414002968976}
+
+
+@pytest.mark.parametrize(
+    "loc_properties, expected",
+    [
+        (["position_x", "position_y"], np.sqrt(32)),
+        (["frame"], 5),
+        (["position_x", "frame"], np.sqrt(41)),
+    ],
+)
+def test_max_distance_loc_properties(locdata_3d, loc_properties, expected):
+    mdist = max_distance(locdata=locdata_3d, loc_properties=loc_properties)
+    assert mdist == {"max_distance": pytest.approx(expected)}
+
+
+def test_max_distance_small_integer_type():
+    dataframe = pd.DataFrame(
+        {"position_x": [0.0, 1.0], "value": np.array([-100, 100], dtype=np.int8)}
+    )
+    locdata = LocData.from_dataframe(dataframe=dataframe)
+    mdist = max_distance(locdata=locdata, loc_properties=["value"])
+    assert mdist == {"max_distance": 200}
+
+
+def test_max_distance_collinear_localizations():
+    locdata = LocData.from_coordinates([(0, 0), (1, 1), (2, 2), (3, 3)])
+    mdist = max_distance(locdata=locdata)
+    assert mdist == {"max_distance": pytest.approx(3 * np.sqrt(2))}
+
+
+@pytest.mark.parametrize(
+    "make_points",
+    [
+        lambda rng: rng.normal(size=(1000, 2)),
+        lambda rng: rng.normal(size=(1000, 3)),
+        lambda rng: np.column_stack([rng.normal(size=(1000, 2)), np.zeros(1000)]),
+        lambda rng: normalize(rng.normal(size=(3000, 2))),
+    ],
+    ids=["2_columns", "3_columns", "constant_column", "on_circle"],
+)
+def test_max_distance_many_localizations(make_points):
+    points = make_points(np.random.default_rng(seed=1))
+    loc_properties = [f"property_{i}" for i in range(points.shape[1])]
+    dataframe = pd.DataFrame(points, columns=loc_properties)
+    locdata = LocData.from_dataframe(dataframe=dataframe)
+    mdist = max_distance(locdata=locdata, loc_properties=loc_properties)
+    assert mdist == {"max_distance": pytest.approx(pdist(points).max())}
+
+
+@pytest.mark.parametrize(
+    "fixture_name", ["locdata_empty", "locdata_single_localization"]
+)
+def test_max_distance_too_few_localizations(request, fixture_name):
+    locdata = request.getfixturevalue(fixture_name)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        mdist = max_distance(locdata=locdata)
+    assert np.isnan(mdist["max_distance"])
+
+
+def test_max_distance_without_coordinates():
+    locdata = LocData.from_dataframe(dataframe=pd.DataFrame({"frame": [1, 2, 3]}))
+    mdist = max_distance(locdata=locdata)
+    assert np.isnan(mdist["max_distance"])
+
+
+def test_max_distance_non_finite_values():
+    locdata = LocData.from_coordinates([(0, 0), (1, np.nan), (2, 2)])
+    with pytest.raises(ValueError, match="must be finite"):
+        max_distance(locdata=locdata)
 
 
 @pytest.mark.visual
@@ -177,6 +280,12 @@ def test_compute_inertia_moments_3d(caplog):
     ]
 
 
+@pytest.mark.parametrize("n_points", [0, 1])
+def test_compute_inertia_moments_for_too_few_points(n_points):
+    with pytest.raises(TypeError, match="at least 2 points"):
+        inertia_moments(np.zeros((n_points, 2)))
+
+
 def test_distance_to_point(locdata_2d, locdata_3d):
     distances = distance_to_point(locdata=locdata_2d, point=locdata_2d.centroid)
     assert distances.shape == (len(locdata_2d),)
@@ -188,3 +297,15 @@ def test_distance_to_point(locdata_2d, locdata_3d):
     assert distances.shape == (len(locdata_3d),)
     with pytest.raises(ValueError):
         distance_to_point(locdata=locdata_3d, point=locdata_2d.centroid)
+
+
+def test_distance_to_point_loc_properties(locdata_3d):
+    loc_properties = ["position_x", "position_y"]
+    distances = distance_to_point(
+        locdata=locdata_3d, point=(1, 1), loc_properties=loc_properties
+    )
+    assert distances == pytest.approx(np.sqrt([0, 16, 5, 29, 10, 32]))
+    with pytest.raises(TypeError, match="LocData"):
+        distance_to_point(
+            locdata=locdata_3d.coordinates, point=(1, 1), loc_properties=loc_properties
+        )
